@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Student Focus Planner</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
+:root{--bg:#f4f6fb;--surface:#fff;--text:#222;--muted:#777;--border:#e5e7eb;--primary:#4f46e5}
+body{background:var(--bg);color:var(--text);padding:30px;transition:.3s}
+body.dark{--bg:#111827;--surface:#1f2937;--text:#f9fafb;--muted:#cbd5e1;--border:#374151}
+.container{max-width:1000px;margin:auto}
+header{margin-bottom:25px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:15px}
+header h1{color:var(--primary);margin-bottom:10px}
+header p{color:var(--muted)}
+.card,.planner,.timer-card,.calendar-card{background:var(--surface);color:var(--text);padding:22px;border-radius:14px;box-shadow:0 3px 12px rgba(0,0,0,.05)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin-bottom:25px}
+.card h3{color:var(--muted);font-size:14px;margin-bottom:10px}
+.card p{font-size:28px;font-weight:bold;color:var(--primary)}
+.planner{margin-top:10px}
+input,select,textarea,button{padding:12px;border:1px solid var(--border);border-radius:8px;font-size:14px}
+input,select,textarea{background:var(--surface);color:var(--text)}
+button{border:none;cursor:pointer;background:var(--primary);color:white;font-weight:bold;transition:.2s}
+button:hover{opacity:.85;transform:translateY(-1px)}
+.form{display:grid;grid-template-columns:2fr 1fr 1fr 1fr auto;gap:10px;margin:20px 0}
+.filters,.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+.filters button{background:#e5e7eb;color:#333}
+body.dark .filters button{background:#374151;color:white}
+.filters button.active{background:var(--primary);color:white}
+.toolbar input{flex:1;min-width:180px}
+.toolbar select{min-width:150px}
+.task{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px;border:1px solid var(--border);border-radius:10px;margin-bottom:10px;flex-wrap:wrap}
+.task-info{flex:1;min-width:130px}
+.task-info h3{margin-bottom:6px;overflow-wrap:anywhere}
+.task-info small{color:var(--muted)}
+.completed h3{text-decoration:line-through;color:var(--muted)}
+.priority{font-size:12px;padding:5px 8px;border-radius:20px}
+.high{background:#ffe1e1;color:#c62828}
+.medium{background:#fff0cc;color:#9a6700}
+.low{background:#dff5e5;color:#26743b}
+.delete-btn{background:#ef4444}
+.edit-btn{background:#64748b}
+.overdue{color:#dc2626;font-weight:bold}
+.due-today{color:#d97706;font-weight:bold}
+.progress-box{margin-bottom:25px}
+.progress-bar{height:12px;background:var(--border);border-radius:20px;overflow:hidden;margin-top:10px}
+.progress-fill{width:0;height:100%;background:var(--primary);transition:width .3s}
+.empty{text-align:center;color:var(--muted);padding:30px}
+.clear-btn{background:#64748b;margin-bottom:18px}
+.timer-card{text-align:center;margin-bottom:25px}
+.timer-card h2{color:var(--primary);margin-bottom:12px}
+#timerDisplay{font-size:48px;font-weight:bold;margin:20px 0}
+.timer-buttons{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+.timer-buttons button{padding:12px 20px}
+#timerMode{color:var(--muted);font-weight:bold}
+.theme-btn{padding:10px 16px;border-radius:30px}
+.section-title{margin-bottom:15px}
+.calendar-card{margin-bottom:25px}
+.calendar-header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+.calendar-header h2{color:var(--primary)}
+.calendar-nav{display:flex;gap:8px}
+.calendar-nav button{padding:9px 14px}
+.week-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+.calendar-day{background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:12px 5px;text-align:center;cursor:pointer;min-height:85px;transition:.2s}
+.calendar-day:hover{border-color:var(--primary)}
+.calendar-day.selected{background:var(--primary);color:white}
+.calendar-day.today{border:2px solid var(--primary)}
+.calendar-day.selected.today{border:2px solid #a5b4fc}
+.day-name{font-size:12px;margin-bottom:8px}
+.day-number{font-size:20px;font-weight:bold}
+.day-task-count{font-size:11px;margin-top:7px}
+.calendar-task-list{margin-top:20px;border-top:1px solid var(--border);padding-top:15px}
+.calendar-task-list h3{margin-bottom:12px}
+.calendar-task-item{padding:12px;border:1px solid var(--border);border-radius:8px;margin-bottom:8px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.calendar-task-item.done{opacity:.65;text-decoration:line-through}
+.study-goal-card,.streak-card,.analytics-card,.notes-card,.exam-card{margin-bottom:25px}
+.study-goal-card h2,.streak-card h2,.analytics-card h2,.notes-card h2,.exam-card h2{color:var(--primary);margin-bottom:15px}
+.goal-settings{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px}
+.goal-settings input{flex:1;min-width:120px}
+.goal-progress-info{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px;font-weight:bold}
+.goal-progress-bar{height:14px;background:var(--border);border-radius:20px;overflow:hidden;margin-bottom:12px}
+.goal-progress-fill{width:0;height:100%;background:#22c55e;transition:width .4s}
+.goal-status{color:var(--muted);margin-bottom:18px;font-size:14px!important;font-weight:normal!important}
+.goal-log-form{display:flex;gap:10px;flex-wrap:wrap;margin:15px 0}
+.goal-log-form input,.goal-log-form select{flex:1;min-width:120px}
+.study-log-item{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:12px;border:1px solid var(--border);border-radius:8px;margin-top:8px}
+.study-log-item small{color:var(--muted)}
+.goal-log-delete{background:#ef4444;padding:8px 12px}
+.calendar-empty{color:var(--muted);padding:15px 0}
+.streak-stats{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin-bottom:22px}
+.streak-box{background:var(--bg);border:1px solid var(--border);padding:18px;border-radius:12px;text-align:center}
+.streak-box small{color:var(--muted)}
+.streak-number{font-size:32px;font-weight:bold;margin:10px 0;color:var(--primary)}
+.week-activity{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin:15px 0 25px}
+.activity-day{text-align:center}
+.activity-label{font-size:12px;color:var(--muted);margin-bottom:8px}
+.activity-dot{width:32px;height:32px;border-radius:50%;background:var(--border);margin:auto;display:flex;align-items:center;justify-content:center}
+.activity-dot.active{background:#22c55e;color:white}
+.heatmap{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:15px}
+.heat-cell{aspect-ratio:1;border-radius:6px;background:var(--border);display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--muted)}
+.heat-cell.active{background:#86efac;color:#166534}
+.heat-cell.today{outline:2px solid var(--primary)}
+.heatmap-legend{color:var(--muted);font-size:12px;margin-top:12px}
+.analytics-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:25px}
+.analytics-stat{padding:18px;border:1px solid var(--border);border-radius:12px;background:var(--bg)}
+.analytics-stat small{color:var(--muted);display:block;margin-bottom:8px}
+.analytics-stat strong{color:var(--primary);font-size:24px}
+.analytics-chart{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;height:220px;padding:15px 5px 0;margin:15px 0 25px;border-bottom:1px solid var(--border)}
+.chart-day{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;flex:1;height:100%;min-width:0;gap:6px}
+.chart-value{font-size:11px;color:var(--muted);text-align:center;overflow-wrap:anywhere}
+.chart-bar-wrap{height:150px;width:100%;max-width:42px;display:flex;align-items:flex-end;justify-content:center}
+.chart-bar{width:100%;min-height:3px;background:var(--primary);border-radius:7px 7px 0 0;transition:height .4s}
+.chart-label{color:var(--muted);font-size:12px}
+.analytics-subject-list{margin-top:15px}
+.analytics-subject{margin-bottom:15px}
+.analytics-subject-top{display:flex;justify-content:space-between;gap:10px;margin-bottom:6px;font-size:14px}
+.analytics-subject-top span:last-child{color:var(--muted)}
+.subject-bar{width:100%;height:10px;background:var(--border);border-radius:20px;overflow:hidden}
+.subject-bar-fill{height:100%;background:#22c55e;border-radius:20px;transition:width .4s}
+.analytics-empty{color:var(--muted);text-align:center;padding:25px 10px}
+.analytics-heading{margin:22px 0 8px}
+.analytics-note{color:var(--muted);font-size:13px;margin-top:8px}
+.notes-form{display:grid;gap:10px;margin-bottom:20px}
+.notes-form textarea{min-height:130px;resize:vertical;padding:12px}
+.notes-toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+.notes-toolbar input{flex:1;min-width:150px}
+.notes-list{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.note-item{border:1px solid var(--border);background:var(--bg);padding:16px;border-radius:12px;overflow-wrap:anywhere}
+.note-item h3{margin-bottom:8px}
+.note-subject{display:inline-block;color:var(--primary);font-size:12px;font-weight:bold;margin-bottom:10px}
+.note-content{white-space:pre-wrap;color:var(--text);font-size:14px;line-height:1.6;margin-bottom:14px}
+.note-actions{display:flex;gap:8px}
+.note-actions button{padding:8px 12px}
+.notes-empty{text-align:center;color:var(--muted);padding:25px;grid-column:1/-1}
+.exam-form{display:grid;grid-template-columns:2fr 1fr auto;gap:10px;margin:18px 0}
+.exam-list{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.exam-item{border:1px solid var(--border);background:var(--bg);border-radius:12px;padding:18px}
+.exam-item h3{margin-bottom:8px;overflow-wrap:anywhere}
+.exam-date{color:var(--muted);font-size:13px;margin-bottom:12px}
+.exam-countdown{font-size:26px;color:var(--primary);font-weight:bold;margin-bottom:12px}
+.exam-delete{background:#ef4444;padding:8px 12px}
+.exam-empty{color:var(--muted);text-align:center;padding:25px;grid-column:1/-1}
+@media(max-width:700px){
+body{padding:15px}
+.stats,.analytics-stats{grid-template-columns:1fr}
+.form,.exam-form{grid-template-columns:1fr}
+header{align-items:flex-start}
+#timerDisplay{font-size:40px}
+.notes-list,.exam-list{grid-template-columns:1fr}
+}
+@media(max-width:500px){
+.week-grid{gap:4px}
+.calendar-day{padding:9px 2px;min-height:72px}
+.day-name{font-size:10px}
+.day-number{font-size:16px}
+.day-task-count{font-size:9px}
+.streak-stats{gap:8px}
+.streak-box{padding:12px 5px}
+.streak-number{font-size:25px}
+.heatmap{gap:4px}
+.analytics-chart{gap:3px;height:190px}
+.chart-bar-wrap{height:125px}
+.chart-value,.chart-label{font-size:10px}
+}
+.ai-assistant{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:20px;margin:24px auto;max-width:1000px;box-shadow:0 8px 24px rgba(0,0,0,.05)}
+.ai-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+.ai-head h2{margin:0;font-size:1.35rem;color:var(--primary)}
+.ai-subtitle{color:var(--muted);font-size:.9rem;margin:5px 0 14px}
+.ai-chat-window{height:340px;overflow-y:auto;padding:14px;background:var(--bg);border-radius:14px;display:flex;flex-direction:column;gap:12px}
+.ai-message{max-width:88%;padding:11px 14px;border-radius:14px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.ai-message.user{align-self:flex-end;background:#4f46e5;color:white;border-bottom-right-radius:4px}
+.ai-message.assistant{align-self:flex-start;background:var(--surface);color:var(--text);border:1px solid var(--border);border-bottom-left-radius:4px}
+.ai-compose{display:flex;gap:10px;margin-top:12px}
+.ai-compose textarea{flex:1;resize:vertical;min-height:48px;max-height:120px;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);font:inherit}
+.ai-send{border:0;border-radius:12px;padding:0 20px;background:#4f46e5;color:white;font-weight:700;cursor:pointer}
+.ai-send:disabled{opacity:.55;cursor:not-allowed}
+.ai-tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.ai-tools button{border:1px solid var(--border);background:transparent;color:var(--text);padding:7px 11px;border-radius:999px;cursor:pointer}
+.ai-status{font-size:.82rem;color:var(--muted);margin-top:8px;min-height:18px}
+@media(max-width:600px){.ai-compose{flex-direction:column}.ai-send{padding:12px}.ai-message{max-width:96%}}
+</style>
+</head>
+<body>
+<div class="container">
+<header>
+<div><h1>🎓 Student Focus Planner</h1><p>Organize your tasks. Stay focused. Achieve your goals.</p></div>
+<button class="theme-btn" onclick="toggleTheme()" id="themeBtn">🌙 Dark Mode</button>
+</header>
+
+<section class="stats">
+<div class="card"><h3>Total Tasks</h3><p id="totalTasks">0</p></div>
+<div class="card"><h3>Pending</h3><p id="pendingTasks">0</p></div>
+<div class="card"><h3>Completed</h3><p id="completedTasks">0</p></div>
+</section>
+
+<section class="calendar-card">
+<div class="calendar-header">
+<h2>📅 Weekly Study Calendar</h2>
+<div class="calendar-nav">
+<button onclick="changeWeek(-1)">❮</button>
+<button onclick="goToCurrentWeek()">Today</button>
+<button onclick="changeWeek(1)">❯</button>
+</div>
+</div>
+<div id="weekLabel" style="margin-bottom:15px;color:var(--muted)"></div>
+<div class="week-grid" id="weekGrid"></div>
+<div class="calendar-task-list">
+<h3 id="selectedDateTitle">Tasks</h3>
+<div id="calendarTaskList"></div>
+</div>
+</section>
+
+<section class="card exam-card">
+<h2>🎓 Exam Countdown</h2>
+<p style="color:var(--muted)">Keep track of your upcoming exams and stay prepared.</p>
+<div class="exam-form">
+<input type="text" id="examNameInput" placeholder="Enter exam name (e.g. DBMS)">
+<input type="date" id="examDateInput">
+<button onclick="addExam()">Add Exam</button>
+</div>
+<div class="exam-list" id="examList"></div>
+</section>
+
+<section class="card study-goal-card">
+<h2>🎯 Daily Study Goal</h2>
+<div class="goal-settings">
+<input type="number" id="dailyGoalInput" min="0.5" max="24" step="0.5" placeholder="Goal hours (e.g. 2)">
+<button onclick="setDailyGoal()">Set Goal</button>
+</div>
+<div class="goal-progress-info">
+<span id="studyTimeText">0 min studied</span>
+<span id="studyGoalText">Goal: 2 hours</span>
+</div>
+<div class="goal-progress-bar"><div class="goal-progress-fill" id="studyGoalFill"></div></div>
+<p class="goal-status" id="studyGoalStatus">Start your study journey today! 📚</p>
+<h3>📝 Log Study Session</h3>
+<div class="goal-log-form">
+<input type="number" id="studyMinutesInput" min="1" max="1440" placeholder="Minutes studied">
+<select id="studySubjectInput"><option>General</option><option>DBMS</option><option>Java</option><option>Python</option><option>Maths</option><option>Project</option></select>
+<button onclick="logStudySession()">Add Session</button>
+</div>
+<h3>Today's Study Sessions</h3>
+<div id="studyLogList"></div>
+</section>
+
+<section class="card streak-card">
+<h2>🔥 Study Streak</h2>
+<div class="streak-stats">
+<div class="streak-box"><small>Current Streak</small><div class="streak-number">🔥 <span id="currentStreak">0</span></div><small>consecutive days</small></div>
+<div class="streak-box"><small>Best Streak</small><div class="streak-number">🏆 <span id="bestStreak">0</span></div><small>days in a row</small></div>
+</div>
+<h3>This Week's Activity</h3>
+<div class="week-activity" id="weekActivity"></div>
+<h3>Last 28 Days</h3>
+<div class="heatmap" id="streakHeatmap"></div>
+<p class="heatmap-legend">🟩 Study logged &nbsp; ⬜ No study logged</p>
+</section>
+
+<section class="card analytics-card">
+<h2>📊 Study Analytics Dashboard</h2>
+<div class="analytics-stats">
+<div class="analytics-stat"><small>⏱️ Total Study Time</small><strong id="analyticsTotalTime">0 min</strong></div>
+<div class="analytics-stat"><small>🎯 Today's Goal</small><strong id="analyticsGoalPercent">0%</strong></div>
+<div class="analytics-stat"><small>🏆 Most Productive Day</small><strong id="analyticsBestDay">--</strong></div>
+</div>
+<h3>📈 This Week's Study Time</h3>
+<p class="analytics-note">Study time logged each day this week</p>
+<div class="analytics-chart" id="analyticsWeeklyChart"></div>
+<h3 class="analytics-heading">📚 Subject Breakdown</h3>
+<div class="analytics-subject-list" id="analyticsSubjectList"></div>
+</section>
+
+<section class="card notes-card">
+<h2>📝 Smart Notes</h2>
+<div class="notes-form">
+<input type="text" id="noteTitle" placeholder="Note title...">
+<select id="noteSubject"><option>General</option><option>DBMS</option><option>Java</option><option>Python</option><option>Maths</option><option>Project</option></select>
+<textarea id="noteContent" placeholder="Write your notes here..."></textarea>
+<button onclick="saveNote()">💾 Save Note</button>
+</div>
+<div class="notes-toolbar">
+<input type="text" id="noteSearch" placeholder="🔍 Search notes..." oninput="renderNotes()">
+<select id="noteSubjectFilter" onchange="renderNotes()"><option value="All">All Subjects</option><option>General</option><option>DBMS</option><option>Java</option><option>Python</option><option>Maths</option><option>Project</option></select>
+</div>
+<div class="notes-list" id="notesList"></div>
+</section>
+
+<section class="timer-card">
+<h2>⏱️ Focus Timer</h2>
+<p id="timerMode">Study Time 📚</p>
+<div id="timerDisplay">25:00</div>
+<div class="timer-buttons">
+<button onclick="startTimer()">Start</button><button onclick="pauseTimer()">Pause</button><button onclick="resetTimer()">Reset</button><button onclick="switchMode()">Switch Study/Break</button>
+</div>
+</section>
+
+<section class="planner">
+<div class="progress-box">
+<h3>📊 My Progress</h3>
+<div id="progressText">0% completed</div>
+<div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+</div>
+<h2 class="section-title">Add a Task</h2>
+<div class="form">
+<input type="text" id="taskInput" placeholder="Enter task name">
+<input type="date" id="dateInput">
+<select id="priorityInput"><option>Low</option><option selected>Medium</option><option>High</option></select>
+<select id="subjectInput"><option>General</option><option>DBMS</option><option>Java</option><option>Python</option><option>Maths</option><option>Project</option></select>
+<button onclick="addTask()">Add Task</button>
+</div>
+<div class="filters">
+<button class="active" onclick="filterTasks('All',this)">All</button>
+<button onclick="filterTasks('Pending',this)">Pending</button>
+<button onclick="filterTasks('Completed',this)">Completed</button>
+</div>
+<div class="toolbar">
+<input id="searchInput" placeholder="🔍 Search tasks..." oninput="renderTasks()">
+<select id="subjectFilter"><option value="All">All Subjects</option><option>General</option><option>DBMS</option><option>Java</option><option>Python</option><option>Maths</option><option>Project</option></select>
+<select id="sortFilter"><option value="newest">Newest First</option><option value="oldest">Oldest First</option><option value="date">Due Date</option><option value="priority">High Priority First</option></select>
+</div>
+<button class="clear-btn" onclick="clearCompleted()">🧹 Clear Completed Tasks</button>
+<div id="taskList"></div>
+</section>
+</div>
+
+<section class="ai-assistant" id="aiAssistant">
+<div class="ai-head"><h2>🤖 AI Study Assistant</h2><span class="ai-subtitle">Your personal learning helper</span></div>
+<p class="ai-subtitle">Ask questions, get simple explanations, make study plans, or practise for exams.</p>
+<div class="ai-chat-window" id="aiChatWindow" aria-live="polite">
+<div class="ai-message assistant">Hi! 👋 I’m your AI Study Assistant. Ask me anything about your subjects, homework, or study planning.</div>
+</div>
+<div class="ai-tools">
+<button type="button" onclick="aiQuickPrompt('Create a realistic study plan for today.')">📅 Make a study plan</button>
+<button type="button" onclick="aiQuickPrompt('Explain a difficult topic in simple words with an example.')">💡 Explain a topic</button>
+<button type="button" onclick="aiQuickPrompt('Quiz me with 5 questions on a topic I choose.')">📝 Quiz me</button>
+</div>
+<div class="ai-compose">
+<textarea id="aiInput" placeholder="Type your question here..." aria-label="Message for AI assistant"></textarea>
+<button class="ai-send" id="aiSendButton" type="button" onclick="sendAIMessage()">Send ➤</button>
+</div>
+<div class="ai-status" id="aiStatus" role="status">Connected through your local server when it is running.</div>
+</section>
+
+<script>
+let tasks=JSON.parse(localStorage.getItem("studentTasks"))||[];
+let currentFilter="All";
+function saveTasks(){localStorage.setItem("studentTasks",JSON.stringify(tasks));}
+function addTask(){
+let name=document.getElementById("taskInput").value.trim();
+let date=document.getElementById("dateInput").value;
+let priority=document.getElementById("priorityInput").value;
+let subject=document.getElementById("subjectInput").value;
+if(!name){alert("Please enter a task name!");return;}
+tasks.push({id:Date.now(),name,date,priority,subject,completed:false,createdAt:Date.now()});
+saveTasks();document.getElementById("taskInput").value="";document.getElementById("dateInput").value="";renderTasks();
+}
+function toggleTask(id){tasks=tasks.map(t=>t.id===id?{...t,completed:!t.completed}:t);saveTasks();renderTasks();}
+function editTask(id){
+let t=tasks.find(x=>x.id===id);if(!t)return;
+let n=prompt("Edit task name:",t.name);if(n===null||!n.trim())return;
+t.name=n.trim();saveTasks();renderTasks();
+}
+function deleteTask(id){
+if(!confirm("Are you sure you want to delete this task?"))return;
+tasks=tasks.filter(t=>t.id!==id);saveTasks();renderTasks();
+}
+function clearCompleted(){
+let c=tasks.filter(t=>t.completed).length;
+if(!c){alert("No completed tasks to clear!");return;}
+if(!confirm("Delete all completed tasks?"))return;
+tasks=tasks.filter(t=>!t.completed);saveTasks();renderTasks();
+}
+function filterTasks(f,b){
+currentFilter=f;document.querySelectorAll(".filters button").forEach(x=>x.classList.remove("active"));
+b.classList.add("active");renderTasks();
+}
+let calendarWeekOffset=0;
+let selectedCalendarDate=getLocalDateString(new Date());
+function getLocalDateString(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;}
+function getMonday(d){
+d=new Date(d);let day=d.getDay();d.setDate(d.getDate()-(day===0?6:day-1));d.setHours(0,0,0,0);return d;
+}
+function changeWeek(dir){
+calendarWeekOffset+=dir;let d=new Date(selectedCalendarDate+"T12:00:00");d.setDate(d.getDate()+dir*7);selectedCalendarDate=getLocalDateString(d);renderCalendar();
+}
+function goToCurrentWeek(){calendarWeekOffset=0;selectedCalendarDate=getLocalDateString(new Date());renderCalendar();}
+function selectCalendarDate(s){selectedCalendarDate=s;renderCalendar();}
+function renderCalendar(){
+let grid=document.getElementById("weekGrid"),label=document.getElementById("weekLabel");
+let container=document.getElementById("calendarTaskList"),title=document.getElementById("selectedDateTitle");
+if(!grid)return;
+let today=getLocalDateString(new Date()),monday=getMonday(new Date());
+monday.setDate(monday.getDate()+calendarWeekOffset*7);
+let names=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"],dates=[];
+for(let i=0;i<7;i++){let d=new Date(monday);d.setDate(d.getDate()+i);dates.push(d);}
+label.textContent=dates[0].toLocaleDateString("en",{month:"short",day:"numeric"})+" – "+dates[6].toLocaleDateString("en",{month:"short",day:"numeric",year:"numeric"});
+grid.innerHTML=dates.map((d,i)=>{
+let s=getLocalDateString(d),dayTasks=tasks.filter(t=>t.date===s);
+let isToday=s===today,isSelected=s===selectedCalendarDate;
+return `<div class="calendar-day ${isToday?"today":""} ${isSelected?"selected":""}" onclick="selectCalendarDate('${s}')"><div class="day-name">${names[i]}</div><div class="day-number">${d.getDate()}</div><div class="day-task-count">${dayTasks.length===0?"No tasks":dayTasks.length+(dayTasks.length===1?" task":" tasks")}</div></div>`;
+}).join("");
+let selected=new Date(selectedCalendarDate+"T12:00:00");
+title.textContent="Tasks for "+selected.toLocaleDateString("en",{weekday:"long",month:"long",day:"numeric"});
+let st=tasks.filter(t=>t.date===selectedCalendarDate);
+container.innerHTML=st.length?st.map(t=>`<div class="calendar-task-item ${t.completed?"done":""}"><span>${t.completed?"✅":"📌"} ${escapeHTML(t.name)} <small>(${escapeHTML(t.subject)})</small></span><span>${escapeHTML(t.priority)}</span></div>`).join(""):'<div class="calendar-empty">No tasks for this day ✨</div>';
+}
+function renderTasks(){
+let list=document.getElementById("taskList");renderCalendar();
+let today=getLocalDateString(new Date()),done=tasks.filter(t=>t.completed).length,pending=tasks.length-done;
+let pct=tasks.length?Math.round(done/tasks.length*100):0;
+document.getElementById("totalTasks").textContent=tasks.length;
+document.getElementById("pendingTasks").textContent=pending;
+document.getElementById("completedTasks").textContent=done;
+document.getElementById("progressText").textContent=pct+"% completed";
+document.getElementById("progressFill").style.width=pct+"%";
+let filtered=[...tasks];
+if(currentFilter==="Pending")filtered=filtered.filter(t=>!t.completed);
+if(currentFilter==="Completed")filtered=filtered.filter(t=>t.completed);
+let search=document.getElementById("searchInput").value.toLowerCase();
+let subject=document.getElementById("subjectFilter").value,sort=document.getElementById("sortFilter").value;
+filtered=filtered.filter(t=>t.name.toLowerCase().includes(search)||t.subject.toLowerCase().includes(search));
+if(subject!=="All")filtered=filtered.filter(t=>t.subject===subject);
+if(sort==="newest")filtered.sort((a,b)=>(b.createdAt||b.id)-(a.createdAt||a.id));
+if(sort==="oldest")filtered.sort((a,b)=>(a.createdAt||a.id)-(b.createdAt||b.id));
+if(sort==="date")filtered.sort((a,b)=>!a.date?1:!b.date?-1:a.date.localeCompare(b.date));
+if(sort==="priority"){let r={High:3,Medium:2,Low:1};filtered.sort((a,b)=>r[b.priority]-r[a.priority]);}
+if(!filtered.length){list.innerHTML='<div class="empty">No matching tasks found ✨</div>';return;}
+list.innerHTML=filtered.map(t=>{
+let overdue=t.date&&!t.completed&&t.date<today,isToday=t.date&&!t.completed&&t.date===today;
+return `<div class="task ${t.completed?"completed":""}">
+<input type="checkbox" ${t.completed?"checked":""} onchange="toggleTask(${t.id})">
+<div class="task-info"><h3>${escapeHTML(t.name)}</h3><small>${escapeHTML(t.subject)}${t.date?" • Due: "+escapeHTML(t.date):""}${overdue?'<span class="overdue"> • OVERDUE</span>':""}${isToday?'<span class="due-today"> • DUE TODAY</span>':""}</small></div>
+<span class="priority ${t.priority.toLowerCase()}">${escapeHTML(t.priority)}</span>
+<button class="edit-btn" onclick="editTask(${t.id})">Edit</button>
+<button class="delete-btn" onclick="deleteTask(${t.id})">Delete</button></div>`;
+}).join("");
+}
+function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function toggleTheme(){
+document.body.classList.toggle("dark");
+localStorage.setItem("plannerTheme",document.body.classList.contains("dark")?"dark":"light");updateThemeButton();
+}
+function updateThemeButton(){document.getElementById("themeBtn").textContent=document.body.classList.contains("dark")?"☀️ Light Mode":"🌙 Dark Mode";}
+function loadTheme(){if(localStorage.getItem("plannerTheme")==="dark")document.body.classList.add("dark");updateThemeButton();}
+let dailyStudyGoal=Number(localStorage.getItem("dailyStudyGoalMinutes"))||120;
+let studyLogs=JSON.parse(localStorage.getItem("studyTimeLogs"))||[];
+function saveStudyLogs(){localStorage.setItem("studyTimeLogs",JSON.stringify(studyLogs));}
+function setDailyGoal(){
+let h=Number(document.getElementById("dailyGoalInput").value);
+if(!h||h<=0||h>24){alert("Please enter a goal between 0.5 and 24 hours!");return;}
+dailyStudyGoal=Math.round(h*60);localStorage.setItem("dailyStudyGoalMinutes",dailyStudyGoal);
+document.getElementById("dailyGoalInput").value="";renderStudyGoal();
+}
+function logStudySession(){
+let m=Number(document.getElementById("studyMinutesInput").value),s=document.getElementById("studySubjectInput").value;
+if(!m||m<=0||m>1440){alert("Please enter valid study minutes (1–1440)!");return;}
+studyLogs.push({id:Date.now(),date:getLocalDateString(new Date()),minutes:m,subject:s});
+saveStudyLogs();document.getElementById("studyMinutesInput").value="";renderStudyGoal();
+}
+function deleteStudyLog(id){studyLogs=studyLogs.filter(l=>l.id!==id);saveStudyLogs();renderStudyGoal();}
+function formatStudyTime(m){
+let h=Math.floor(m/60),mins=m%60;
+if(!h)return mins+" min";if(!mins)return h+(h===1?" hour":" hours");return h+"h "+mins+"m";
+}
+function renderStudyGoal(){
+let today=getLocalDateString(new Date()),logs=studyLogs.filter(l=>l.date===today);
+let total=logs.reduce((a,l)=>a+Number(l.minutes),0),percent=Math.min(Math.round(total/dailyStudyGoal*100),100);
+document.getElementById("studyTimeText").textContent=formatStudyTime(total)+" studied";
+document.getElementById("studyGoalText").textContent="Goal: "+formatStudyTime(dailyStudyGoal);
+document.getElementById("studyGoalFill").style.width=percent+"%";
+let status=document.getElementById("studyGoalStatus");
+status.textContent=total>=dailyStudyGoal?"🎉 Daily study goal achieved! Great work!":total>0?formatStudyTime(dailyStudyGoal-total)+" left to reach your goal. Keep going! 💪":"Start your study journey today! 📚";
+let list=document.getElementById("studyLogList");
+list.innerHTML=logs.length?logs.slice().reverse().map(l=>`<div class="study-log-item"><div><strong>${escapeHTML(l.subject)}</strong><br><small>${formatStudyTime(Number(l.minutes))}</small></div><button class="goal-log-delete" onclick="deleteStudyLog(${l.id})">Delete</button></div>`).join(""):'<p class="calendar-empty">No study sessions logged today.</p>';
+renderStudyStreak();renderStudyAnalytics();
+}
+function renderStudyStreak(){
+let unique=[...new Set(studyLogs.filter(l=>Number(l.minutes)>0).map(l=>l.date))].sort();
+let set=new Set(unique),today=getLocalDateString(new Date()),current=0,start=new Date(today+"T12:00:00");
+if(!set.has(today))start.setDate(start.getDate()-1);
+let check=new Date(start);
+while(set.has(getLocalDateString(check))){current++;check.setDate(check.getDate()-1);}
+let best=0,run=0,prev=null;
+unique.forEach(s=>{
+let d=new Date(s+"T12:00:00");run=prev&&Math.round((d-prev)/86400000)===1?run+1:1;
+best=Math.max(best,run);prev=d;
+});
+document.getElementById("currentStreak").textContent=current;
+document.getElementById("bestStreak").textContent=best;
+let week=document.getElementById("weekActivity"),monday=getMonday(new Date()),labels=["M","T","W","T","F","S","S"];
+week.innerHTML="";
+for(let i=0;i<7;i++){
+let d=new Date(monday);d.setDate(d.getDate()+i);
+let s=getLocalDateString(d),active=set.has(s);
+week.innerHTML+=`<div class="activity-day"><div class="activity-label">${labels[i]}</div><div class="activity-dot ${active?"active":""}">${active?"✓":""}</div></div>`;
+}
+let heat=document.getElementById("streakHeatmap");heat.innerHTML="";
+let st=new Date();st.setHours(12,0,0,0);st.setDate(st.getDate()-27);
+for(let i=0;i<28;i++){
+let d=new Date(st);d.setDate(d.getDate()+i);
+let s=getLocalDateString(d),active=set.has(s),cell=document.createElement("div");
+cell.className="heat-cell"+(active?" active":"")+(s===today?" today":"");
+cell.textContent=d.getDate();cell.title=s+(active?" — Studied":" — No study logged");heat.appendChild(cell);
+}
+}
+function renderStudyAnalytics(){
+let total=studyLogs.reduce((a,l)=>a+Number(l.minutes||0),0),today=getLocalDateString(new Date());
+let todayMin=studyLogs.filter(l=>l.date===today).reduce((a,l)=>a+Number(l.minutes||0),0);
+let goalPct=Math.min(Math.round(todayMin/dailyStudyGoal*100),100);
+document.getElementById("analyticsTotalTime").textContent=formatStudyTime(total);
+document.getElementById("analyticsGoalPercent").textContent=goalPct+"%";
+let monday=getMonday(new Date()),labels=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"],data=[];
+for(let i=0;i<7;i++){
+let d=new Date(monday);d.setDate(d.getDate()+i);let s=getLocalDateString(d);
+let mins=studyLogs.filter(l=>l.date===s).reduce((a,l)=>a+Number(l.minutes||0),0);
+data.push({label:labels[i],date:s,minutes:mins});
+}
+let max=Math.max(...data.map(d=>d.minutes),1);
+document.getElementById("analyticsWeeklyChart").innerHTML=data.map(d=>{
+let h=d.minutes===0?3:Math.max(d.minutes/max*100,5);
+return `<div class="chart-day" title="${d.date}: ${formatStudyTime(d.minutes)}"><div class="chart-value">${d.minutes===0?"0":formatStudyTime(d.minutes)}</div><div class="chart-bar-wrap"><div class="chart-bar" style="height:${h}%"></div></div><div class="chart-label">${d.label}</div></div>`;
+}).join("");
+let best=data.reduce((b,d)=>d.minutes>b.minutes?d:b,{label:"--",minutes:0});
+document.getElementById("analyticsBestDay").textContent=best.minutes?best.label+" ("+formatStudyTime(best.minutes)+")":"--";
+let totals={};studyLogs.forEach(l=>{let s=l.subject||"General";totals[s]=(totals[s]||0)+Number(l.minutes||0);});
+let subjects=Object.entries(totals).sort((a,b)=>b[1]-a[1]),container=document.getElementById("analyticsSubjectList");
+if(!subjects.length)container.innerHTML='<div class="analytics-empty">Log study sessions to see your subject analytics 📚</div>';
+else{
+let mx=Math.max(...subjects.map(s=>s[1]),1);
+container.innerHTML=subjects.map(([s,m])=>`<div class="analytics-subject"><div class="analytics-subject-top"><strong>${escapeHTML(s)}</strong><span>${formatStudyTime(m)}</span></div><div class="subject-bar"><div class="subject-bar-fill" style="width:${m/mx*100}%"></div></div></div>`).join("");
+}
+}
+let notes=JSON.parse(localStorage.getItem("studentNotes"))||[];
+let editingNoteId=null;
+function saveNotesToStorage(){localStorage.setItem("studentNotes",JSON.stringify(notes));}
+function saveNote(){
+let title=document.getElementById("noteTitle").value.trim(),content=document.getElementById("noteContent").value.trim();
+let subject=document.getElementById("noteSubject").value;
+if(!title||!content){alert("Please enter both a note title and content!");return;}
+if(editingNoteId!==null){notes=notes.map(n=>n.id===editingNoteId?{...n,title,content,subject}:n);editingNoteId=null;}
+else{notes.unshift({id:Date.now(),title,content,subject,createdAt:Date.now()});}
+saveNotesToStorage();document.getElementById("noteTitle").value="";
+document.getElementById("noteContent").value="";document.getElementById("noteSubject").value="General";
+document.querySelector(".notes-form button").textContent="💾 Save Note";renderNotes();
+}
+function editNote(id){
+let n=notes.find(x=>x.id===id);if(!n)return;
+document.getElementById("noteTitle").value=n.title;document.getElementById("noteContent").value=n.content;
+document.getElementById("noteSubject").value=n.subject;editingNoteId=id;
+document.querySelector(".notes-form button").textContent="✏️ Update Note";
+document.getElementById("noteTitle").focus();
+document.getElementById("noteTitle").scrollIntoView({behavior:"smooth",block:"center"});
+}
+function deleteNote(id){
+if(!confirm("Are you sure you want to delete this note?"))return;
+notes=notes.filter(n=>n.id!==id);
+if(editingNoteId===id){
+editingNoteId=null;document.getElementById("noteTitle").value="";
+document.getElementById("noteContent").value="";
+document.querySelector(".notes-form button").textContent="💾 Save Note";
+}
+saveNotesToStorage();renderNotes();
+}
+function renderNotes(){
+let list=document.getElementById("notesList");if(!list)return;
+let search=document.getElementById("noteSearch").value.toLowerCase();
+let filter=document.getElementById("noteSubjectFilter").value;
+let result=notes.filter(n=>n.title.toLowerCase().includes(search)||n.content.toLowerCase().includes(search)||n.subject.toLowerCase().includes(search));
+if(filter!=="All")result=result.filter(n=>n.subject===filter);
+if(!result.length){list.innerHTML='<div class="notes-empty">No notes found 📝</div>';return;}
+list.innerHTML=result.map(n=>`<div class="note-item"><span class="note-subject">${escapeHTML(n.subject)}</span><h3>${escapeHTML(n.title)}</h3><div class="note-content">${escapeHTML(n.content)}</div><div class="note-actions"><button class="edit-btn" onclick="editNote(${n.id})">✏️ Edit</button><button class="delete-btn" onclick="deleteNote(${n.id})">🗑️ Delete</button></div></div>`).join("");
+}
+let exams=JSON.parse(localStorage.getItem("studentExams"))||[];
+function saveExams(){localStorage.setItem("studentExams",JSON.stringify(exams));}
+function addExam(){
+let name=document.getElementById("examNameInput").value.trim(),date=document.getElementById("examDateInput").value;
+if(!name){alert("Please enter an exam name!");return;}
+if(!date){alert("Please select an exam date!");return;}
+if(date<getLocalDateString(new Date())){alert("Please select a future date or today!");return;}
+exams.push({id:Date.now(),name,date});exams.sort((a,b)=>a.date.localeCompare(b.date));
+saveExams();document.getElementById("examNameInput").value="";
+document.getElementById("examDateInput").value="";renderExams();
+}
+function deleteExam(id){
+if(!confirm("Delete this exam countdown?"))return;
+exams=exams.filter(e=>e.id!==id);saveExams();renderExams();
+}
+function renderExams(){
+let list=document.getElementById("examList");if(!list)return;
+exams.sort((a,b)=>a.date.localeCompare(b.date));
+if(!exams.length){list.innerHTML='<div class="exam-empty">No exams added yet. Add your upcoming exam! 📚</div>';return;}
+let today=getLocalDateString(new Date());
+list.innerHTML=exams.map(e=>{
+let examDate=new Date(e.date+"T00:00:00"),currentDate=new Date(today+"T00:00:00");
+let diff=Math.round((examDate-currentDate)/86400000);
+let countdown=diff===0?"🎯 Exam is Today!":diff===1?"🔥 Only 1 Day Left!":"📅 "+diff+" Days Left";
+let formattedDate=examDate.toLocaleDateString("en-IN",{day:"numeric",month:"long",year:"numeric"});
+return `<div class="exam-item"><h3>📖 ${escapeHTML(e.name)}</h3><div class="exam-date">🗓️ ${formattedDate}</div><div class="exam-countdown">${countdown}</div><button class="exam-delete" onclick="deleteExam(${e.id})">🗑️ Delete</button></div>`;
+}).join("");
+}
+let timerInterval=null,isBreak=false,secondsLeft=25*60;
+function updateTimerDisplay(){
+let m=Math.floor(secondsLeft/60),s=secondsLeft%60;
+document.getElementById("timerDisplay").textContent=String(m).padStart(2,"0")+":"+String(s).padStart(2,"0");
+document.getElementById("timerMode").textContent=isBreak?"Break Time ☕":"Study Time 📚";
+}
+function startTimer(){
+if(timerInterval!==null)return;
+timerInterval=setInterval(()=>{
+if(secondsLeft>0){secondsLeft--;updateTimerDisplay();}
+else{clearInterval(timerInterval);timerInterval=null;alert(isBreak?"Break finished! Back to studying 📚":"Study session finished! Take a break ☕");}
+},1000);
+}
+function pauseTimer(){clearInterval(timerInterval);timerInterval=null;}
+function resetTimer(){pauseTimer();secondsLeft=isBreak?5*60:25*60;updateTimerDisplay();}
+function switchMode(){pauseTimer();isBreak=!isBreak;secondsLeft=isBreak?5*60:25*60;updateTimerDisplay();}
+loadTheme();updateTimerDisplay();renderTasks();renderStudyGoal();renderStudyStreak();renderStudyAnalytics();renderNotes();renderExams();
+
+/* AI Study Assistant: calls your backend; never put your API key in this file. */
+const aiConversation=[];
+function addAIMessage(role,content){
+const windowEl=document.getElementById("aiChatWindow"),message=document.createElement("div");
+message.className="ai-message "+role;message.textContent=content;
+windowEl.appendChild(message);windowEl.scrollTop=windowEl.scrollHeight;
+}
+function aiQuickPrompt(prompt){document.getElementById("aiInput").value=prompt;sendAIMessage();}
+async function sendAIMessage(){
+const input=document.getElementById("aiInput"),button=document.getElementById("aiSendButton");
+const status=document.getElementById("aiStatus"),message=input.value.trim();
+if(!message||button.disabled)return;
+addAIMessage("user",message);aiConversation.push({role:"user",content:message});
+input.value="";button.disabled=true;button.textContent="...";status.textContent="Thinking...";
+try{
+const response=await fetch("/api/chat",{
+method:"POST",headers:{"Content-Type":"application/json"},
+body:JSON.stringify({messages:aiConversation})
+});
+const data=await response.json();
+if(!response.ok)throw new Error(data.error||"The AI request failed.");
+if(!data.reply)throw new Error("The server returned an empty reply.");
+aiConversation.push({role:"assistant",content:data.reply});
+addAIMessage("assistant",data.reply);status.textContent="Ready • Ask another question anytime.";
+}catch(error){
+const friendly=error.message.includes("Failed to fetch")
+?"Cannot reach the AI server. Make sure you started it with: node server.js"
+:error.message;
+addAIMessage("assistant","Sorry, I couldn't get a response. "+friendly);
+status.textContent="Connection issue. Check your server terminal.";
+}finally{button.disabled=false;button.textContent="Send ➤";input.focus();}
+}
+document.addEventListener("DOMContentLoaded",()=>{
+const input=document.getElementById("aiInput");
+if(input)input.addEventListener("keydown",event=>{
+if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();sendAIMessage();}
+});
+});
+</script>
+</body>
+</html>
