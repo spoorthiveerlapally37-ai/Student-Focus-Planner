@@ -1,4 +1,4 @@
-# Student-Focus-Planner-enter-cheyyi.
+# Student Focus Planner
 AI-powered Student Focus Planner
 ## Live Demo
 
