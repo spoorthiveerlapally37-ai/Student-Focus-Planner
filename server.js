@@ -14,16 +14,14 @@ app.use(express.static(__dirname));
 
 const PORT = process.env.PORT || 3000;
 
-const MODEL =
-    process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+// Use a currently supported Gemini model configured in Render.
+const MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
 
 let aiClient = null;
 
 async function getAI() {
     if (!process.env.GEMINI_API_KEY) {
-        throw new Error(
-            "GEMINI_API_KEY is missing. Check Render Environment Variables."
-        );
+        throw new Error("GEMINI_API_KEY is missing.");
     }
 
     if (!aiClient) {
@@ -41,21 +39,25 @@ function wait(ms) {
     return new Promise(resolve => setTimeout(resolve, ms));
 }
 
+function getErrorStatus(error) {
+    return Number(
+        error.status ||
+        error.statusCode ||
+        error.code ||
+        error.response?.status ||
+        0
+    );
+}
+
 function isTemporaryError(error) {
     const message = String(error.message || "").toLowerCase();
-
-    const status = Number(
-        error.status || error.code ||
-        error.statusCode || 0
-    );
+    const status = getErrorStatus(error);
 
     return (
-        [429, 500, 502, 503, 504].includes(status) ||
-        message.includes("503") ||
-        message.includes("429") ||
+        [408, 429, 500, 502, 503, 504].includes(status) ||
         message.includes("high demand") ||
-        message.includes("unavailable") ||
         message.includes("overloaded") ||
+        message.includes("temporarily unavailable") ||
         message.includes("resource_exhausted")
     );
 }
@@ -67,38 +69,44 @@ async function generateWithRetry(client, contents) {
         try {
             const response = await client.models.generateContent({
                 model: MODEL,
-                contents,
+                contents: contents,
                 config: {
                     systemInstruction: `
 You are Student Focus Planner AI Study Assistant.
 
-Help students with:
-- School and college subjects
-- Programming and coding
-- Mathematics and science
-- Exam preparation
-- Study schedules
-- Notes and summaries
-- Productivity
+Your job is to help students with:
+
+1. School and college subjects.
+2. Programming and coding.
+3. Mathematics and science.
+4. Exam preparation.
+5. Study schedules.
+6. Notes and summaries.
+7. Time management and productivity.
+8. Project development.
 
 Instructions:
+
 - Use simple, clear English.
 - Explain difficult concepts step by step.
 - Give examples when useful.
-- Be friendly and patient.
-- Organize answers with headings and bullet points.
-- Help students understand concepts.
-- Keep students safe.
-- Ask follow-up questions when necessary.
-                    `
+- Be friendly, supportive and patient.
+- Use headings and bullet points.
+- Help students understand instead of only giving answers.
+- Keep responses relevant to the student's question.
+- If the question is unclear, ask for clarification.
+- Never invent facts.
+`
                 }
             });
 
-            if (!response.text) {
+            const reply = response.text;
+
+            if (!reply || !reply.trim()) {
                 throw new Error("Gemini returned an empty response.");
             }
 
-            return response.text;
+            return reply;
 
         } catch (error) {
             lastError = error;
@@ -119,7 +127,7 @@ Instructions:
     throw lastError;
 }
 
-// AI Chat API
+// AI CHAT API
 app.post("/api/chat", async (req, res) => {
     try {
         const messages = req.body?.messages;
@@ -148,50 +156,65 @@ app.post("/api/chat", async (req, res) => {
         const contents = safeMessages.map(message => ({
             role: message.role === "assistant" ? "model" : "user",
             parts: [{
-                text: message.content.slice(0, 5000)
+                text: message.content.trim().slice(0, 5000)
             }]
         }));
 
         const client = await getAI();
 
-        const reply = await generateWithRetry(client, contents);
+        const reply = await generateWithRetry(
+            client,
+            contents
+        );
 
-        return res.json({ reply });
+        console.log("AI response generated successfully.");
+
+        return res.json({
+            reply: reply
+        });
 
     } catch (error) {
-        console.error("Gemini API error:", error);
-        console.error("Gemini error status:", error.status || error.code || "Unknown");
-
+        const status = getErrorStatus(error);
         const temporary = isTemporaryError(error);
+
+        console.error("========== GEMINI ERROR ==========");
+        console.error("Message:", error.message);
+        console.error("Status:", status || "Unknown");
+        console.error("==================================");
 
         return res.status(temporary ? 503 : 500).json({
             error: temporary
-                ? "Gemini is busy right now. Please try again shortly."
-                : "AI assistant could not respond. Check Render configuration and logs."
+                ? "Gemini is temporarily busy. Please try again."
+                : "AI assistant could not respond. Check server logs.",
+            details: error.message || "Unknown Gemini error"
         });
     }
 });
 
-// Health check
+// HEALTH CHECK
 app.get("/api/health", (req, res) => {
     res.json({
         status: "Server running",
         model: MODEL,
-        apiKeyConfigured: Boolean(process.env.GEMINI_API_KEY)
+        apiKeyConfigured: Boolean(process.env.GEMINI_API_KEY),
+        aiClientInitialized: Boolean(aiClient)
     });
 });
 
-// Start server
+// HOME PAGE
+app.get("/", (req, res) => {
+    res.sendFile(path.join(__dirname, "index.html"));
+});
+
+// START SERVER
 app.listen(PORT, () => {
-    console.log(
-        `Student Focus Planner running at http://localhost:${PORT}`
-    );
-
+    console.log("==================================");
+    console.log("Student Focus Planner is running");
+    console.log("Port:", PORT);
     console.log("AI model:", MODEL);
-
     console.log(
         "Gemini API key configured:",
         Boolean(process.env.GEMINI_API_KEY)
     );
+    console.log("==================================");
 });
-
